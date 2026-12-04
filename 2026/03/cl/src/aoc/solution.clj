@@ -2,43 +2,31 @@
   "Puzzle logic for this day. Functions accept the complete raw input string."
   (:require [clojure.string :as str]))
 
-(defn parse-grid->map [grid]
-  (reduce
-   (fn [cells [y row]]
-     (reduce
-      (fn [cells [x char]]
-        (assoc cells [y x] char))
-      cells
-      (map-indexed vector row)))
-   {}
-   (map-indexed vector (str/split-lines grid))))
-
-(defn filter-grid-chars [grid char]
-  (into {}
-        (filter (fn [[_ value]] (= value char))
-                grid)))
+(defn parse-grid->set [grid]
+  (into #{}
+        (for [[y row] (map-indexed vector (str/split-lines grid))
+              [x char] (map-indexed vector row)
+              :when (= char \#)]
+          [y x])))
 
 (defn part-1
   "Count the number of squares in the grid"
   [input]
-  (let [full-grid-map (parse-grid->map input)
-        grid-map (filter-grid-chars full-grid-map \#)
-        max-y (first (key (apply max-key (comp first key) grid-map)))
-        max-x (second (key (apply max-key (comp second key) grid-map)))
-        max-d (fn [[y x]] (min (- max-y y) (- max-x x)))]
-    (reduce (fn [acc entry]
-              (let [d (max-d (key entry))]
+  (let [grid-set (parse-grid->set input)
+        max-y (apply max (map first grid-set))
+        max-x (apply max (map second grid-set))
+        max-d (fn [y x] (min (- max-y y) (- max-x x)))]
+    (reduce (fn [acc [y x]]
+              (let [d (max-d y x)]
                 (if (zero? d)
                   acc
                   (reduce (fn [acc d]
-                            (let [y (first (key entry))
-                                  x (second (key entry))
-                                  top-right [y (+ x d)]
+                            (let [top-right [y (+ x d)]
                                   bottom-left [(+ y d) x]
                                   bottom-right [(+ y d) (+ x d)]
                                   corners [top-right bottom-left bottom-right]
-                                  found? (every? #(contains? grid-map %) corners)]
-                              #_(prn {:at (key entry)
+                                  found? (every? #(contains? grid-set %) corners)]
+                              #_(prn {:at (entry)
                                       :d d
                                       :corners corners
                                       :found? found?})
@@ -48,7 +36,7 @@
                           acc
                           (range 1 (inc d))))))
             0
-            grid-map)))
+            grid-set)))
 
 #_(defn part-2
     "Scaffolding example: find the largest number in the input."
