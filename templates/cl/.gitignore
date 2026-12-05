@@ -3,3 +3,4 @@
 /.calva/
 /.clj-kondo/
 /.lsp/
+.nrepl-port
