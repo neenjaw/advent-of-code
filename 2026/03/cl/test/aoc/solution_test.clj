@@ -8,11 +8,12 @@
   [filename]
   (slurp (io/resource filename)))
 
-(defn- square-samples [n]
-  (-> (str "samples/" n "square.txt")
-      sample
-      str/trim
-      (str/split #"\n\n")))
+(defn- square-samples
+  ([n] (square-samples n "square.txt"))
+  ([n suffix] (-> (str "samples/" n suffix)
+                  sample
+                  str/trim
+                  (str/split #"\n\n"))))
 
 (deftest part-1-sample-1
   (doseq [input (square-samples 1)]
@@ -34,6 +35,13 @@
 (deftest part-1-input
   (is (= 352 (solution/part-1 (str/trim (sample "samples/input.txt"))))))
 
+
+(deftest part-2-sample-1
+  (doseq [input (square-samples 1 "rotated.txt")]
+    (is (= 1 (solution/part-2 input)))))
+
+#_(deftest part-2-input
+    (is (= 352 (solution/part-2 (str/trim (sample "samples/input.txt"))))))
 
 #_(deftest part-2-sample
     (is (= 9 (solution/part-2 (sample "samples/part2.txt")))))
