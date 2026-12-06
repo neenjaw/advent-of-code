@@ -5,7 +5,7 @@ defmodule Solution do
   Each line of text in the list represents a single barcode. Barcodes consist of an ordered list of any of six colors: red (r), orange (o), yellow (y), green (g), blue (b), and violet (v).
   """
 
-  @unknown "?"
+  @unknown ??
 
   def shortest_instruction(""), do: 0
 
@@ -17,21 +17,20 @@ defmodule Solution do
     end)
   end
 
-  def valid_instruction?(string, string_size, instruction_length) do
+  defp valid_instruction?(string, string_size, instruction_length) do
     result =
-      Enum.reduce_while(0..(string_size - 1), %{}, fn index, committed_letters ->
-        char = String.at(string, index)
+      Enum.reduce_while(0..(string_size - 1), %{}, fn index, committed_chars ->
+        char = :binary.at(string, index)
         residue = rem(index, instruction_length)
 
-        cond do
-          char == @unknown ->
-            {:cont, committed_letters}
-
-          Map.get(committed_letters, residue, char) == char ->
-            {:cont, Map.put(committed_letters, residue, char)}
-
-          true ->
-            {:halt, :conflict}
+        if char == @unknown do
+          {:cont, committed_chars}
+        else
+          case Map.fetch(committed_chars, residue) do
+            :error -> {:cont, Map.put(committed_chars, residue, char)}
+            {:ok, ^char} -> {:cont, committed_chars}
+            {:ok, _other} -> {:halt, :conflict}
+          end
         end
       end)
 
@@ -41,7 +40,7 @@ defmodule Solution do
   def part1(input) do
     input
     |> lines()
-    |> Enum.map(fn line -> shortest_instruction(line) end)
+    |> Enum.map(&shortest_instruction/1)
     |> Enum.sum()
   end
 
