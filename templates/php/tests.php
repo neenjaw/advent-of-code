@@ -22,11 +22,32 @@ $cases = [
         'solve' => 'solvePart2',
         'expected' => null, // Replace with the expected sample answer.
     ],
+    [
+        'name' => 'Part 1 input',
+        'fixture' => 'input.txt',
+        'solve' => 'solvePart1',
+        'expected' => null, // Set the expected answer to enable this test.
+    ],
+    [
+        'name' => 'Part 2 input',
+        'fixture' => 'input.txt',
+        'solve' => 'solvePart2',
+        'expected' => null, // Set the expected answer to enable this test.
+    ],
 ];
 
 $passed = 0;
 $failed = 0;
 $skipped = 0;
+
+$inputPath = __DIR__ . '/input.txt';
+if (is_file($inputPath)) {
+    echo "PASS: input.txt exists\n";
+    $passed++;
+} else {
+    echo "FAIL: input.txt is missing\n";
+    $failed++;
+}
 
 foreach ($cases as $case) {
     if ($case['expected'] === null) {
