@@ -5,20 +5,25 @@ defmodule Solution do
 
   def part1(input) do
     input
-    |> lines()
-    |> Enum.reduce(0, fn line, total -> total + String.length(line) end)
+    |> Solution.Pcb.from_board()
+    |> Solution.Pcb.reify()
+    |> Solution.Pcb.score()
   end
-
-  def part2(input) do
-    input
-    |> lines()
-    |> length()
-  end
-
-  defp lines(input), do: String.split(input, "\n", trim: true)
 end
 
 defmodule Solution.Pcb do
+  @pipe_specs %{
+    "|" => %{openings: [:up, :down], print_time: 2},
+    "-" => %{openings: [:left, :right], print_time: 3},
+    "F" => %{openings: [:right, :down], print_time: 5},
+    "7" => %{openings: [:left, :down], print_time: 7},
+    "L" => %{openings: [:up, :right], print_time: 11},
+    "J" => %{openings: [:up, :left], print_time: 13}
+  }
+
+  @directions [:left, :up, :right, :down]
+  @neighbour_opening %{left: :right, up: :down, right: :left, down: :up}
+
   def from_board(board) do
     board
     |> String.split(~r/\n/, trim: true)
@@ -61,14 +66,9 @@ defmodule Solution.Pcb do
   def score(pcb) do
     Enum.sum_by(pcb, fn {{y, x}, c} ->
       time =
-        case c do
-          "|" -> 2
-          "-" -> 3
-          "F" -> 5
-          "7" -> 7
-          "L" -> 11
-          "J" -> 13
-          _ -> 0
+        case Map.get(@pipe_specs, c) do
+          nil -> 0
+          spec -> spec.print_time
         end
 
       factor = 1 + y + x * 1000
@@ -110,83 +110,68 @@ defmodule Solution.Pcb do
 
   def deduce(pcb) do
     queue = get_pcb_queue(pcb)
-    do_deduce(pcb, queue)
+    do_deduce(pcb, queue, MapSet.new(:queue.to_list(queue)))
   end
 
-  def do_deduce(pcb, queue) do
-    cond do
-      done_deduction?(pcb, queue) ->
+  defp do_deduce(pcb, queue, queued) do
+    case :queue.out(queue) do
+      {:empty, _queue} ->
         pcb
 
-      true ->
-        next_args = step_deduction(pcb, queue)
-        apply(&do_deduce/2, next_args)
-    end
-  end
+      {{:value, point}, queue} ->
+        queued = MapSet.delete(queued, point)
 
-  def done_deduction?(_pcb, queue) do
-    queue == []
-  end
-
-  def step_deduction(pcb, [{p, c} = _head | queue]) do
-    case c do
-      "." ->
-        neighbours =
-          lookaround(p, pcb)
-
-        connection =
-          infer_connection(neighbours)
-
-        case connection do
+        case Map.get(pcb, point) do
           "." ->
-            [pcb, queue]
+            case infer_connection(lookaround(point, pcb)) do
+              "." ->
+                do_deduce(pcb, queue, queued)
 
-          _ ->
-            pcb =
-              %{pcb | p => connection}
+              connection ->
+                pcb = Map.put(pcb, point, connection)
 
-            queue =
-              queue ++ neighbours
+                {queue, queued} =
+                  point
+                  |> lookaround(pcb)
+                  |> Enum.reduce({queue, queued}, fn {neighbour, _char}, {queue, queued} ->
+                    if Map.get(pcb, neighbour) == "." and
+                         not MapSet.member?(queued, neighbour) do
+                      {:queue.in(neighbour, queue), MapSet.put(queued, neighbour)}
+                    else
+                      {queue, queued}
+                    end
+                  end)
 
-            [pcb, queue]
+                do_deduce(pcb, queue, queued)
+            end
+
+          _known_character ->
+            do_deduce(pcb, queue, queued)
         end
-
-      _ ->
-        [pcb, queue]
     end
   end
 
   def infer_connection(neighbours) do
-    [left, up, right, down] = Enum.map(neighbours, fn {_coordinate, char} -> char end)
-
     statuses =
-      Enum.zip(
-        [:left, :up, :right, :down],
-        [~w(- F L), ~w(| F 7), ~w(- J 7), ~w(| J L)]
-      )
-      |> Enum.zip([left, up, right, down])
-      |> Enum.map(fn {{direction, connecting_neighbours}, character} ->
+      Enum.zip(@directions, neighbours)
+      |> Enum.map(fn {direction, {_coordinate, character}} ->
         status =
           cond do
-            character == "." -> :unknown
-            character in connecting_neighbours -> :open
-            true -> :closed
+            character == "." ->
+              :unknown
+
+            spec = Map.get(@pipe_specs, character) ->
+              if @neighbour_opening[direction] in spec.openings, do: :open, else: :closed
+
+            true ->
+              :closed
           end
 
         {direction, status}
       end)
 
-    candidates = [
-      {"|", [:up, :down]},
-      {"-", [:left, :right]},
-      {"L", [:up, :right]},
-      {"J", [:up, :left]},
-      {"7", [:left, :down]},
-      {"F", [:right, :down]}
-    ]
-
     matches =
-      Enum.filter(candidates, fn {_character, openings} ->
+      Enum.filter(@pipe_specs, fn {_character, %{openings: openings}} ->
         Enum.all?(statuses, fn {direction, status} ->
           case status do
             :unknown -> true
@@ -197,20 +182,22 @@ defmodule Solution.Pcb do
       end)
 
     case matches do
-      [{character, _openings}] -> character
+      [{character, _spec}] -> character
       _ -> "."
     end
   end
 
   def get_pcb_queue(pcb) do
     pcb
-    |> Enum.filter(fn {_point, c} -> c != "." end)
-    |> Enum.flat_map(fn {point, _c} ->
-      lookaround(point, pcb)
-      |> Enum.filter(fn {_, c} -> c == "." end)
+    |> Enum.filter(fn {_point, character} -> Map.has_key?(@pipe_specs, character) end)
+    |> Enum.flat_map(fn {point, _character} ->
+      point
+      |> lookaround(pcb)
+      |> Enum.filter(fn {neighbour, _character} -> Map.get(pcb, neighbour) == "." end)
+      |> Enum.map(fn {neighbour, _character} -> neighbour end)
     end)
-    |> Enum.into(MapSet.new())
-    |> Enum.into([])
+    |> Enum.uniq()
+    |> :queue.from_list()
   end
 
   def lookaround({y, x} = _point, pcb) do

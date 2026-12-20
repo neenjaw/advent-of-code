@@ -83,44 +83,28 @@ defmodule SolutionTest do
     assert Solution.Pcb.from_board(board) == expected
   end
 
-  test "part 1 with sample 2" do
+  test "part 1 score with sample 2" do
     input = File.read!(Path.join(__DIR__, "sample_2.txt"))
 
-    assert input
-           |> Solution.Pcb.from_board()
-           |> Solution.Pcb.reify()
-           |> Solution.Pcb.score() == 1_853_455
+    assert Solution.part1(input) == 1_853_455
   end
 
-  test "part 2 with sample 3" do
+  test "part 1 score with sample 3" do
     input = File.read!(Path.join(__DIR__, "sample_3.txt"))
 
-    assert input
-           |> Solution.Pcb.from_board()
-           |> Solution.Pcb.reify()
-           |> Solution.Pcb.score() == 50_104
-  end
-
-  test "part 1 with input" do
-    input = File.read!(Path.join(__DIR__, "input.txt"))
-
-    assert input
-           |> Solution.Pcb.from_board()
-           |> Solution.Pcb.reify()
-           |> Solution.Pcb.score() == 50_104
+    assert Solution.part1(input) == 50_104
   end
 
   @tag :skip
-  test "part 2 with sample 1 (answer unknown)" do
+  test "part 1 score with sample 1 (answer unknown)" do
     input = File.read!(Path.join(__DIR__, "sample_1.txt"))
 
-    assert Solution.part2(input) == "TODO"
+    assert Solution.part1(input) == "TODO"
   end
 
-  @tag :skip
-  test "part 2 with input" do
+  test "part 1 score with input" do
     input = File.read!(Path.join(__DIR__, "input.txt"))
 
-    assert Solution.part2(input) == "TODO"
+    assert Solution.part1(input) == 7_983_854_902
   end
 end
