@@ -102,7 +102,7 @@ defmodule SolutionTest do
     domains =
       input
       |> Solution.Pcb.from_board()
-      |> Solution.Pcb.build_domains()
+      |> Solution.Pcb.FullReifier.build_domains()
 
     assert domains[{1, 1}] == ["-", "7", "F", "J", "L", "|"]
     assert domains[{2, 0}] == ["F"]
@@ -116,20 +116,21 @@ defmodule SolutionTest do
     domains =
       input
       |> Solution.Pcb.from_board()
-      |> Solution.Pcb.build_domains()
+      |> Solution.Pcb.FullReifier.build_domains()
 
-    assert Solution.Pcb.propagate_domains(domains) == {:ok, domains}
+    assert Solution.Pcb.FullReifier.propagate_domains(domains) == {:ok, domains}
   end
 
   test "propagate_domains reports incompatible neighboring tiles" do
     domains = %{{0, 0} => ["F"], {0, 1} => ["F"]}
 
-    assert {:error, {:empty_domain, _point}} = Solution.Pcb.propagate_domains(domains)
+    assert {:error, {:empty_domain, _point}} =
+             Solution.Pcb.FullReifier.propagate_domains(domains)
   end
 
   test "segments accept a loop containing every cell" do
     points = [{0, 0}, {0, 1}, {1, 0}, {1, 1}]
-    segments = Solution.Pcb.Segments.new(points)
+    segments = Solution.Pcb.FullReifier.ForcedComponents.new(points)
 
     segments =
       Enum.reduce(
@@ -141,18 +142,25 @@ defmodule SolutionTest do
         ],
         segments,
         fn {point, neighbour}, segments ->
-          assert {:ok, segments} = Solution.Pcb.Segments.add_edge(segments, point, neighbour)
+          assert {:ok, segments} =
+                   Solution.Pcb.FullReifier.ForcedComponents.add_edge(
+                     segments,
+                     point,
+                     neighbour
+                   )
+
           segments
         end
       )
 
-    assert Solution.Pcb.Segments.single_loop?(segments)
-    assert MapSet.size(Solution.Pcb.Segments.endpoints(segments)) == 0
+    assert Solution.Pcb.FullReifier.ForcedComponents.single_loop?(segments)
+
+    assert MapSet.size(Solution.Pcb.FullReifier.ForcedComponents.endpoints(segments)) == 0
   end
 
   test "segments reject a loop that closes before covering every cell" do
     points = [{0, 0}, {0, 1}, {1, 0}, {1, 1}, {2, 0}]
-    segments = Solution.Pcb.Segments.new(points)
+    segments = Solution.Pcb.FullReifier.ForcedComponents.new(points)
 
     segments =
       Enum.reduce(
@@ -163,15 +171,26 @@ defmodule SolutionTest do
         ],
         segments,
         fn {point, neighbour}, segments ->
-          assert {:ok, segments} = Solution.Pcb.Segments.add_edge(segments, point, neighbour)
+          assert {:ok, segments} =
+                   Solution.Pcb.FullReifier.ForcedComponents.add_edge(
+                     segments,
+                     point,
+                     neighbour
+                   )
+
           segments
         end
       )
 
-    assert Solution.Pcb.Segments.endpoints(segments) == MapSet.new([{0, 0}, {1, 0}])
+    assert Solution.Pcb.FullReifier.ForcedComponents.endpoints(segments) ==
+             MapSet.new([{0, 0}, {1, 0}])
 
     assert {:error, :premature_loop} =
-             Solution.Pcb.Segments.add_edge(segments, {1, 0}, {0, 0})
+             Solution.Pcb.FullReifier.ForcedComponents.add_edge(
+               segments,
+               {1, 0},
+               {0, 0}
+             )
   end
 
   test "part 2 fully repairs sample 1" do
@@ -255,5 +274,11 @@ defmodule SolutionTest do
     input = File.read!(Path.join(__DIR__, "input.txt"))
 
     assert Solution.part2(input) == 8_670_422_589
+  end
+
+  test "part 2 score with input2" do
+    input = File.read!(Path.join(__DIR__, "input2.txt"))
+
+    assert Solution.part2(input) == 8_736_555_205
   end
 end

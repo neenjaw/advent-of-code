@@ -27,6 +27,7 @@ The default `input.txt` path is relative to `run.exs`. The runner prints
 ## Files
 
 - `solution.exs` — puzzle logic, with no file I/O or answer printing.
+- `full_reifier.exs` — Part 2 domain propagation, DFS, and forced-loop tracking.
 - `run.exs` — reads input and prints answers.
 - `test.exs` — built-in ExUnit tests.
 - `sample_part1.txt`, `sample_part2.txt` — independent sample fixtures; adjust
